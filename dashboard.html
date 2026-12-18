@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Quorum Paper Desk</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE work: a control desk that states what happened
+   IDEA the division board in a parliament chamber: one lamp per member, one row per motion
+   PICTURE the vote board itself, full width, real coins
+   COLOUR steel panel, black lamps for yes, hollow for no, alarm red only for a veto or a loss
+   TYPE Inter Tight + Inter
+   LAYOUT finding and readouts, board, then money, then the evidence */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#20252a);--ink:light-dark(#0b0d0f,#eef1f3);--mute:light-dark(#465059,#a3adb6);--line:light-dark(#b3bcc4,#3a424a);--red:light-dark(#c9170d,#ff6a5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+h1,h2,.big{font-family:"Inter Tight",Inter,system-ui,sans-serif;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:700;max-width:20em}h2{font-size:24px;font-weight:700;margin-bottom:6px}
+p{margin:8px 0;max-width:68ch}.mute{color:var(--mute)}.small{font-size:14px}.red{color:var(--red)}.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.panel{background:var(--panel)}
+a{color:inherit}button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+table{border-collapse:collapse;width:100%}th{text-align:left;font-weight:600;font-size:14px;color:var(--mute)}th.num{text-align:right}td,th{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.reads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);margin-top:20px}
+.reads div{background:var(--panel);padding:12px 14px}.reads .big{font-size:clamp(22px,3vw,34px);font-weight:700;display:block;white-space:nowrap}
+#tabs{display:flex;flex-wrap:wrap;gap:1px;margin-bottom:18px}#tabs a{background:var(--panel);padding:10px 18px;min-height:44px;text-decoration:none}#tabs a[aria-current]{background:var(--ink);color:var(--bg);font-weight:600}
+.flag{display:inline-block;background:var(--ink);color:var(--bg);padding:3px 10px;font-size:14px;font-weight:600;margin-bottom:12px}
+@media(max-width:600px){.reads{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header class="band"><div class="in">
+  <nav id="tabs" aria-label="Accounts"></nav><span class="flag">Paper money only</span>
+  <h1 id="title">Waiting for the first vote</h1>
+  <p id="sub" class="mute"></p>
+  <div class="reads" id="reads"></div>
+</div></header>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;margin:14px 0}.ctl label{display:flex;align-items:center;gap:10px;min-height:44px}
+input[type=range]{accent-color:var(--ink);width:170px;height:44px}input[type=checkbox]{accent-color:var(--red);width:22px;height:22px}
+.scroll{overflow-x:auto}.scroll table{min-width:640px}.scroll td:first-child{min-width:170px}.tall{max-height:440px;overflow-y:auto}.tall th{position:sticky;top:0;background:var(--panel)}.row{display:grid;grid-template-columns:minmax(84px,1.1fr) minmax(0,4fr) 3.2em 5em;gap:12px;align-items:center;width:100%;min-height:44px;padding:5px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.row:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}.row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.no b,.row.no .num{color:var(--mute);font-weight:400}.head{cursor:default;font-size:14px;color:var(--mute);border:0}.head:hover{background:none}
+.lamps{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(2px,.5vw,6px)}
+.lamps i{height:22px;border:1.5px solid var(--mute)}.lamps i.y{background:var(--ink);border-color:var(--ink)}.lamps i.v{background:var(--red);border-color:var(--red)}
+.heads span{font-size:13px;line-height:1.15;letter-spacing:-.03em}@media(max-width:1150px){.heads span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px}.key i{display:inline-block;width:14px;height:14px;border:1.5px solid var(--mute);margin-right:7px;vertical-align:-2px}
+.why{padding:4px 0 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;font-size:14px}.why div{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:8px;padding:4px 0}
+.divide{padding:14px 0 6px;font-weight:600}
+@media(max-width:760px){.heads{visibility:hidden;height:0;overflow:hidden}.why{grid-template-columns:1fr}.row{grid-template-columns:78px minmax(0,1fr) 2.2em 3.9em;gap:8px}}
+</style>
+<main>
+<style>.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}.fig{position:relative;height:280px;margin-top:12px}.fig svg{position:absolute;inset:0;width:100%;height:100%}svg text{font:14px Inter,sans-serif;fill:var(--mute)}
+@media(max-width:760px){.two{grid-template-columns:1fr}}.spark{display:block;width:100%;height:100%}.pos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px 28px;border-top:1px solid var(--line);padding:14px 0}.pos .pic{height:110px}.pos h3{margin:0;font-size:18px}.pos p{margin:4px 0}.mini{display:inline-block;width:120px;height:34px}@media(max-width:600px){.pos{grid-template-columns:1fr}}#log{list-style:none;margin:8px 0 0;padding:0;max-height:420px;overflow:auto}#log li{display:grid;grid-template-columns:5.2em 4em minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}</style>
+<div id="live">
+<section class="band"><div class="in"><h2>Account value after costs</h2><div class="fig"><svg id="curve" role="img" aria-label="Account value over time"></svg></div></div></section>
+<section class="band panel"><div class="in">
+  <h2>Open positions and their charts</h2><p>Prices are read every 10 seconds. Every account sells at the 25% stop or after one hour. Strict and Medium sell half at +50% and the rest once it falls 25% from its high. Dip sells everything at +25%. A fast crash can sell well below the stop.</p><div id="open"></div>
+  <h2 style="margin-top:28px">Trade journal</h2><p id="jsay"></p><div id="closed" class="scroll tall"></div>
+  <h2 style="margin-top:28px">Activity, all accounts</h2><ul id="log"></ul>
+</div></section></div>
+<style>
+.plan{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4.4em 4.4em;gap:6px 18px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.track{position:relative;height:30px}.track::before{content:"";position:absolute;left:var(--z);top:0;bottom:0;border-left:1.5px solid var(--mute)}
+.track i{position:absolute;top:13px;height:4px;background:var(--mute)}.track b{position:absolute;top:7px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--ink)}
+@media(max-width:600px){.plan{grid-template-columns:minmax(0,1fr) 4.2em 3.6em}.plan .track{grid-column:1/-1;grid-row:2}}
+</style>
+<section class="band" id="lab" hidden><div class="in">
+  <h2>Risk lab: which rules work?</h2>
+  <p>All accounts share this lab. Each rule set buys a coin once, the first time a check passes its rule, with a pretend $5. Results are after costs and are scored one hour after buying.</p>
+  <p id="labsay"></p><div id="plans"></div><p class="small mute" id="labnote"></p>
+  <h2 style="margin-top:32px">Is the buying or the selling the problem?</h2>
+  <p>Every lab trade is run through five different exits from the same entry. Results appear four hours after buying, so all five are compared on the same trades. Raw launches are left out.</p>
+  <div id="exits" class="scroll"></div>
+  <h2 style="margin-top:32px">What happened during the trades</h2>
+  <p>Average best and worst point while holding. If the best point is high and the result is low, the exits are giving profits back.</p>
+  <div id="path" class="scroll"></div>
+  <div class="two" style="margin-top:32px"><div><h2>Where results come from</h2><p>Average per trade, raw launches left out.</p><div id="cuts"></div></div>
+  <div><h2>Does each agent help?</h2><p>A useful agent has a clearly higher “said yes” than “said no”.</p><div id="agentlab"></div><div id="prev"></div></div></div>
+</div></section>
+<section class="band panel"><div class="in">
+  <h2>The vote board</h2>
+  <p>The last 40 coins checked, one lamp per agent. Coins are voted on again every 10 minutes for 6 hours. Tap a coin to read all twelve reasons.</p>
+  <div class="ctl"><label for="need">Votes needed <input type="range" id="need" min="6" max="12" step="1"><b id="needv"></b></label>
+    <label for="veto"><input type="checkbox" id="veto" checked> Rug filter, size calc and risk gate can veto</label></div>
+  <div class="key"><span><i style="background:var(--ink);border-color:var(--ink)"></i>Yes</span><span><i></i>No</span><span><i style="background:var(--red);border-color:var(--red)"></i>Veto</span></div>
+  <div id="board" style="max-height:620px;overflow-y:auto"></div>
+  <p id="verdict"></p>
+  <p class="small mute">The controls only re-sort this board. They do not change any trade. Listed coins are not recommendations, and most new coins go to zero.</p>
+</div></section>
+
+
+
+
+
+
+
+
+<section class="band panel"><div class="in"><h2>What each agent checks</h2>
+<p>These are fixed rules on public data, not chatbots. Each rule gives the same answer every time, so it can be tested.</p>
+<div class="two" id="agents"></div></div></section>
+</main>
+<script>{
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const pct=x=>{if(x==null)return "–";const r=Math.round(x*100);return (r>0?"+":r<0?"−":"")+Math.abs(r)+"%"},usd=x=>(x<0?"−$":"$")+Math.abs(x).toFixed(2);
+const clock=t=>new Date(t*1000).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}),med=a=>{a=[...a].sort((x,y)=>x-y);const m=a.length>>1;return a.length?(a.length%2?a[m]:(a[m-1]+a[m])/2):null};
+let S=null,openCoin=null,touched=false;
+const passes=c=>{const v=S.agents.map(a=>c.votes[a.key][0]);return v.filter(Boolean).length>=+$("need").value&&(!$("veto").checked||!c.veto.length)};
+const move=c=>c.last;
+const table=(heads,rows,empty)=>rows.length?`<table><tr>${heads.map((h,i)=>`<th${i?' class="num"':""}>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map((x,i)=>`<td${i?' class="num"':""}>${x}</td>`).join("")}</tr>`).join("")}</table>`:`<p class="mute">${empty}</p>`;
+
+function board(){
+  $("needv").textContent=$("need").value+" of 12";
+  const A=S.agents,yes=S.coins.filter(passes),no=S.coins.filter(c=>!passes(c)),srt=a=>a;
+  const row=(c,ok)=>{const o=openCoin===c.address,m=move(c);
+    return `<button class="row ${ok?"":"no"}" data-a="${esc(c.address)}" aria-expanded="${o}"><b>${esc(c.symbol)}</b><span class="lamps">${A.map(a=>`<i class="${c.votes[a.key][0]?"y":c.veto.includes(a.key)?"v":""}" title="${esc(a.name+": "+c.votes[a.key][1])}"></i>`).join("")}</span><span class="num">${c.yes}</span><span class="num ${m<0?"red":""}">${pct(m)}</span></button>`+
+    (o?`<div class="why">${A.map(a=>{const v=c.votes[a.key];return `<div><b class="${!v[0]&&a.veto?"red":""}">${v[0]?"Yes":a.veto?"Veto":"No"}</b><span><b>${esc(a.name)}</b>: ${esc(v[1])}</span></div>`}).join("")}</div>`:"")};
+  $("board").innerHTML=`<div class="row head"><span>Coin</span><span class="lamps heads">${A.map(a=>`<span>${esc(a.name)}</span>`).join("")}</span><span class="num">Yes</span><span class="num">Move</span></div>`+
+    `<div class="divide">Approved: ${yes.length}</div>${srt(yes).map(c=>row(c,1)).join("")}<div class="divide">Rejected: ${no.length}</div>${srt(no).map(c=>row(c,0)).join("")}`;
+  const a=med(yes.map(move)),b=med(no.map(move));
+  $("verdict").innerHTML=S.coins.length?`At this setting the middle approved coin has moved <b>${pct(a)}</b> since Quorum first saw it and the middle rejected coin <b>${pct(b)}</b>, before trading costs.`:"";
+}
+function curve(){
+  const s=$("curve"),W=s.clientWidth,H=s.clientHeight,d=S.curve||[];if(!W||d.length<2){s.innerHTML=`<text x="0" y="24">The line appears after two scans.</text>`;return}
+  const L=64,B=28,v=d.map(p=>p[1]).concat(S.start_cash);let lo=Math.min(...v),hi=Math.max(...v);const pad=(hi-lo)*.1||1;lo-=pad;hi+=pad;
+  const t0=d[0][0],t1=d[d.length-1][0]||t0+1,x=t=>L+(W-L-8)*(t-t0)/((t1-t0)||1),y=e=>(H-B)*(1-(e-lo)/(hi-lo));
+  s.innerHTML=[lo+pad,(lo+hi)/2,hi-pad].map(e=>`<line x1="${L}" x2="${W}" y1="${y(e)}" y2="${y(e)}" stroke="var(--line)"/><text x="0" y="${y(e)+5}">${usd(e)}</text>`).join("")+
+  `<line x1="${L}" x2="${W}" y1="${y(S.start_cash)}" y2="${y(S.start_cash)}" stroke="var(--mute)" stroke-dasharray="4 4"/><path d="M${d.map(p=>x(p[0]).toFixed(1)+" "+y(p[1]).toFixed(1)).join("L")}" fill="none" stroke="var(--ink)" stroke-width="2.5"/><text x="${L}" y="${H-6}">${clock(t0)}</text><text x="${W-4}" y="${H-6}" text-anchor="end">${clock(t1)}</text>`;
+}
+const p1=x=>x==null?"–":(Math.round(x*1000)>0?"+":Math.round(x*1000)<0?"−":"")+Math.abs(x*100).toFixed(1)+"%";
+const ret=z=>z&&z.n?`<span class="${z.mean<0?"red":""}">${p1(z.mean)}</span> <span class="mute small">(${z.n})</span>`:"–",mins=m=>m==null?"–":Math.round(m)+" min";
+function lab(){
+  const L=S.lab;$("lab").hidden=false;
+  const P=L.plans.filter(p=>p.n),v=P.flatMap(p=>[p.mean,p.lo??p.mean,p.hi??p.mean]).concat(0.05,-0.05),lo=Math.min(...v),hi=Math.max(...v),x=r=>(3+94*(r-lo)/(hi-lo)).toFixed(1);
+  const win=L.plans.filter(p=>p.n>=200&&p.lo>0),wide=innerWidth>600;
+  $("labsay").innerHTML=!L.done?`<b>${S.lab_open} lab trades open.</b> The first scores arrive one hour after the first trade.`:win.length?`<b>${win.map(p=>esc(p.name)).join(", ")}</b> is above zero after costs, with its whole likely range above zero. Check that it holds on new coins.`:`<b>No rule set has shown a reliable profit yet</b> after ${L.done} scored trades. ${S.lab_open} more are waiting for their hour.`;
+  $("plans").innerHTML=`<div class="plan" style="border:0"><span class="mute small">Rule set</span>${wide?'<span class="mute small">Dot: average. Bar: likely range. Line: break-even</span>':""}<span class="num mute small">Average</span><span class="num mute small">Trades</span></div>`+L.plans.map(p=>`<div class="plan"><span><b>${esc(p.name)}</b><br><span class="small mute">${esc(p.rule)}</span></span><span class="track" style="--z:${x(0)}%">${p.n?(p.lo!=null?`<i style="left:${x(p.lo)}%;width:${(x(p.hi)-x(p.lo)).toFixed(1)}%"></i>`:"")+`<b style="left:${x(p.mean)}%"></b>`:""}</span><b class="num ${p.mean<0?"red":""}">${p1(p.mean)}</b><span class="num">${p.n}</span></div>`).join("");
+  $("labnote").textContent=`This round began ${new Date(S.round_start*1000).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}. ${S.checks.toLocaleString()} votes held, ${S.following} coins being re-checked. The bar is a 95% range and needs 10 trades. With eight rule sets, one can look good by luck, so wait for 200 trades and a range fully above zero. Left out: ${S.unpriced} coins with no readable price, ${L.late} trades spoiled by a gap in prices.`;
+  $("exits").innerHTML=table(["Exit",...L.exits[0].groups.map(g=>esc(g.name)),"Won","Likely range"],L.exits.map(e=>{const g=e.groups[0];return [`<b>${esc(e.name)}</b><br><span class="small mute">${esc(e.rule)}</span>`,...e.groups.map(ret),g.n?Math.round(g.wins*100)+"%":"–",g.lo!=null?`${p1(g.lo)} to ${p1(g.hi)}`:"–"]}),"");
+  $("path").innerHTML=table(["Rule set","Best point","Worst point","Result","Cost","Held","Won","Without best"],L.plans.map(p=>[esc(p.name),p1(p.a_hi),p1(p.a_lo),ret(p),p.a_cost==null?"–":(p.a_cost*100).toFixed(1)+"%",mins(p.a_hold),p.n?Math.round(p.wins*100)+"%":"–",p1(p.ex_best)]),"");
+  $("cuts").innerHTML=L.cuts.map(c=>table([esc(c.title),"Average","Won"],c.parts.map(p=>[esc(p.name),ret(p),p.n?Math.round(p.wins*100)+"%":"–"]),"")).join('<div style="height:18px"></div>');
+  $("agentlab").innerHTML=table(["Agent","Said yes","Said no"],L.agents.map(a=>[esc(a.name),ret(a.yes),ret(a.no)]),"");
+  $("prev").innerHTML=S.previous.length?`<h2 style="margin-top:32px">Earlier rounds</h2><p>From before re-checks. These counted raw launches too, so do not compare them directly.</p>`+table(["Rule set","Average"],S.previous.map(p=>[esc(p.name),ret(p)]),""):"";
+}
+const spark=(line,entry,cls)=>{if(!line||line.length<2)return `<span class="small mute">Chart starts after two minutes.</span>`;
+  const t0=line[0][0],t1=line[line.length-1][0],v=line.map(p=>p[1]).concat(entry),lo=Math.min(...v),hi=Math.max(...v),x=t=>(2+96*(t-t0)/((t1-t0)||1)).toFixed(2),y=p=>(6+88*(1-(p-lo)/((hi-lo)||1))).toFixed(2),up=line[line.length-1][1]>=entry;
+  return `<svg class="${cls}" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Price since buying, ${up?"above":"below"} the buying price"><line x1="0" x2="100" y1="${y(entry)}" y2="${y(entry)}" stroke="var(--mute)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><path d="M${line.map(p=>x(p[0])+" "+y(p[1])).join("L")}" fill="none" stroke="${up?"var(--ink)":"var(--red)"}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`};
+const reading=p=>{if(S.exit==="quick")return "Holding. Sells everything at +25%, stop at -25%, one hour limit.";if(S.exit&&S.exit!=="chart")return p.half?"Half sold. The rest sells 25% below its high, or at the one hour limit.":"Holding. Stop at -25%, half sold at +50%, one hour limit.";const l=p.look;if(!l||!l.ready)return "Collecting prices. The chart needs 3 minutes. The 25% stop is already active.";
+  const n=l.signs.length;return `<b>${n>=S.signals?(S.updated-p.opened<300?"Holding through the first 5 minutes":"Selling if this lasts"):n?"Holding, watching":"Holding"}</b>: ${n} of 5 warning signs${n?" ("+l.signs.map(esc).join(", ")+")":""}. `+(p.hi>=.15?`Profit guard sells ${Math.round(l.trail*100)}% below the high.`:`Profit guard switches on at +15%.`)};
+function draw(){
+  if(!touched)$("need").value=S.votes_needed;
+  document.title=`${S.name} ${usd(S.equity)} | Quorum`;
+  $("tabs").innerHTML=S.accounts.map(a=>`<a href="/${a.key}"${a.key===S.account?' aria-current="page"':""}>${esc(a.name)} ${usd(a.equity)}</a>`).join("");
+  const gain=S.equity-S.start_cash;
+  $("title").textContent=`The ${S.name} account is ${Math.abs(gain)<.005?"even":(gain>0?"up ":"down ")+usd(Math.abs(gain))} after ${S.trades} ${S.trades===1?"trade":"trades"}`;
+  $("sub").textContent=(S.status==="live"?`Last scan ${clock(S.updated)}. `:S.status+". ")+`Rule: ${S.rule}.`+(S.paused?" Buying is paused: this account lost 15% within 24 hours. The lab keeps running.":"");
+  $("reads").innerHTML=[[usd(S.equity),"account value"],[usd(gain),`since ${usd(S.start_cash)} start`],[S.trades?`${S.wins} of ${S.trades}`:"0","trades won"],[S.positions.length,"open now"]].map(r=>`<div><span class="big">${esc(r[0])}</span><span class="small mute">${esc(r[1])}</span></div>`).join("");
+  board();lab();curve();
+  $("agents").innerHTML=[0,6].map(i=>`<table>${S.agents.slice(i,i+6).map(a=>`<tr><td><b>${esc(a.name)}</b>${a.veto?' <span class="red">can veto</span>':""}<br>${esc(a.job)}</td></tr>`).join("")}</table>`).join("");
+  $("open").innerHTML=S.positions.length?S.positions.map(p=>`<div class="pos"><div><h3>${esc(p.symbol)} <span class="${p.move<0?"red":""}">${pct(p.move)}</span></h3><p class="small mute">${usd(p.paid)} at ${clock(p.opened)}${p.yes?`, ${p.yes} votes`:""}. Best ${pct(p.hi)}, worst ${pct(p.lo)}.</p><p class="small">${reading(p)}</p></div><div class="pic">${spark((p.line||[]).concat([[S.updated,p.price]]).sort((a,b)=>a[0]-b[0]),p.entry,"spark")}</div></div>`).join("")+`<p class="small mute">Dashed line: the price paid.</p>`:`<p class="mute">Nothing open. Doing nothing is a common result.</p>`;
+  const j=S.journal;$("jsay").textContent=j.a_hi==null?"Best point, worst point, time held and costs are recorded for every trade from this version on.":`On average a trade got as high as ${p1(j.a_hi)}, as low as ${p1(j.a_lo)}, was held ${mins(j.a_hold)} and lost ${(j.a_cost*100).toFixed(1)}% to costs.`+(S.bets.n?` Betting more on 11 and 12 vote coins has ${S.bets.extra<0?"cost":"added"} about ${usd(Math.abs(S.bets.extra))} over ${S.bets.n} ${S.bets.n===1?"trade":"trades"}, compared with betting 5% every time.`:"");
+  $("closed").innerHTML=table(["Coin","Chart","Bet","Result","Best","Worst","Cost","Held","Votes"],S.closed.map(c=>[`${esc(c.symbol)}<br><span class="small mute">${clock(c.opened)}, ${esc(c.why)}</span>`,c.line&&c.line.length>1?`<span class="mini">${spark(c.line,c.entry,"spark")}</span>`:"–",usd(c.paid),`<span class="${c.pnl<0?"red":""}">${usd(c.pnl)}</span>`,pct(c.hi),pct(c.lo),c.cost==null?"–":(c.cost*100).toFixed(1)+"%",mins(c.hold??(c.closed-c.opened)/60),c.yes??"–"]),"No closed trades yet.");
+  $("log").innerHTML=S.log.map(l=>`<li><span class="mute">${clock(l.t)}</span><b>${esc(l.kind)}</b><span>${esc(l.text)}</span></li>`).join("");
+}
+$("board").addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b)return;openCoin=openCoin===b.dataset.a?null:b.dataset.a;board();[...$("board").querySelectorAll("button")].find(x=>x.dataset.a===b.dataset.a)?.focus({preventScroll:true})});
+for(const id of["need","veto"])$(id).addEventListener("input",()=>{touched=true;if(S)board()});
+const ro=new ResizeObserver(()=>{if(S)curve()});ro.observe($("curve"));
+async function poll(){try{S=await(await fetch("/api/"+(location.pathname.slice(1)||"strict"))).json();draw()}catch{$("sub").textContent="Cannot reach quorum.py. Is it still running?"}setTimeout(poll,5000)}
+poll();
+}</script></body></html>
