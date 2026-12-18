@@ -1,0 +1,8 @@
+state*.json
+*.tmp
+*.csv
+errors.log
+backup-*/
+__pycache__/
+*.pyc
+.DS_Store
